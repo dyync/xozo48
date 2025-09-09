@@ -924,6 +924,7 @@ def get_audio_path(audio_file):
     req_file = audio_file
     return [f'req_file: {req_file}', f'{req_file}']
 
+
 def audio_transcribe(audio_model,audio_path,audio_device,audio_compute_type):  
     try:
         print(f'[audio_transcribe] audio_path ... {audio_path}')
@@ -1056,14 +1057,14 @@ def image_generate(image_model,image_prompt,image_device,image_compute_type):
 
 
 
-
-
-def video_generate(video_input_toggle,video_input_prompt,video_input_upload,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength,video_fps):  
+def video_input_generate(video_input_toggle,video_input_prompt,video_input_upload):  
+    
     try:
-        print(f'[video_generate] starting ...')
-        
-        print(f'[video_generate] video_input_toggle: {video_input_toggle} ...')
-        print(f'[video_generate] video_input_toggle: {video_input_toggle} ...')
+        print(f'[video_input_generate] starting ...')
+        logging.info(f'[video_input_generate] starting ...')
+
+
+
         if video_input_toggle == 'prompt':
             print(f"[video_generate] video_input_toggle == 'prompt'")
             # put all shits here from image_generate...
@@ -1088,111 +1089,178 @@ def video_generate(video_input_toggle,video_input_prompt,video_input_upload,vide
 
 
 
+
+
+
+
+
+            global BACKEND_URL
+            vllm_stop_response = requests.post(BACKEND_URL, json={
+                "method":"stop",
+                "model":"container_vllm_xoo"
+            }, timeout=60)
+
+
+            print(f'[video_input_generate] vllm_stop_response: {vllm_stop_response} ...')
+            logging.info(f'[video_input_generate] vllm_stop_response: {vllm_stop_response} ...')
+
+
+        
+            IMAGE_URL = f'http://container_image:{os.getenv("IMAGE_PORT")}/generate'
+
+            print(f'[video_input_generate] IMAGE_URL ... {IMAGE_URL}')
+            logging.info(f'[video_input_generate] IMAGE_URL ... {IMAGE_URL}')
+
+            print(f'[video_input_generate] getting status ... ')
+            logging.info(f'[video_input_generate] getting status ... ')
+            
+            response = requests.post(IMAGE_URL, json={
+                "method": "status"
+            }, timeout=600)
+
+            if response.status_code == 200:          
+                print(f'[video_input_generate] >> got response == 200 ... building json ... {response}')
+                logging.info(f'[video_input_generate] >> got response == 200 ... building json ... {response}')
+                res_json = response.json()    
+                print(f'[video_input_generate] >> got res_json ... {res_json}')
+                logging.info(f'[video_input_generate] >> got res_json ... {res_json}')
+
+                if res_json["result_data"] == "ok":
+                    print(f'[video_input_generate] >> status: "ok" ... starting to generate image .... ')
+                    logging.info(f'[video_input_generate] >> status: "ok" ... starting to generate image .... ')
+        
+                    response = requests.post(IMAGE_URL, json={
+                        "method": "generate_image",
+                        "image_model": image_model,
+                        "image_prompt": video_input_prompt,
+                        "image_device": image_device,
+                        "image_compute_type": image_compute_type
+                    })
+
+                    print(f'[image_generate] >> got response #22222 == 200 ... building json ... {response}')
+                    logging.info(f'[image_generate] >> got response #22222 == 200 ... building json ... {response}')
+                    
+                    res_json = response.json()
+    
+                    print(f'[image_generate] >> #22222 got res_json ... {res_json}')
+                    logging.info(f'[image_generate] >> #22222 got res_json ... {res_json}')   
+                    print(f'[image_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                    logging.info(f'[image_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                    
+                    if res_json["result_status"] == 200:
+                        return f'{res_json["result_data"]["output_path"]}'
+                    else: 
+                        return f'{IMAGE_DEFAULT}'
+                else:
+                    print('[image_generate] ERROR IMAGE SERVER DOWN!?')
+                    logging.info('[image_generate] ERROR IMAGE SERVER DOWN!?')
+                    return f'{IMAGE_DEFAULT}'
+
+
+
+
         if video_input_toggle == 'upload':
             print(f"[video_generate] video_input_toggle == 'upload'")
+            return f'{video_input_upload}'
 
 
-
-
-        # continue here with image path for either prompt or upload eh..
-
-
-
-
-
-
-
-
-
-
-        logging.info(f'[video_generate] starting ...')
-        global BACKEND_URL
-        vllm_stop_response = requests.post(BACKEND_URL, json={
-            "method":"stop",
-            "model":"container_vllm_xoo"
-        }, timeout=60)
-
-
-        print(f'[video_generate] vllm_stop_response: {vllm_stop_response} ...')
-        logging.info(f'[video_generate] vllm_stop_response: {vllm_stop_response} ...')
-      
-        VIDEO_URL = f'http://container_video:{os.getenv("VIDEO_PORT")}/generate'
-
-        print(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
-        logging.info(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
-
-        print(f'[video_generate] getting status ... ')
-        logging.info(f'[video_generate] getting status ... ')
-        
-        response = requests.post(VIDEO_URL, json={
-            "method": "status"
-        }, timeout=600)
-
-        if response.status_code == 200:          
-            print(f'[video_generate] >> got response == 200 ... building json ... {response}')
-            logging.info(f'[video_generate] >> got response == 200 ... building json ... {response}')
-            res_json = response.json()    
-            print(f'[video_generate] >> got res_json ... {res_json}')
-            logging.info(f'[video_generate] >> got res_json ... {res_json}')
-
-            if res_json["result_data"] == "ok":
-                print(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
-                logging.info(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
-      
-                # response = requests.post(VIDEO_URL, json={
-                #     "method": "generate_video",
-                #     "video_prompt": video_prompt,
-                #     "video_image": video_image,
-                #     "video_model": video_model,
-                #     "video_device": video_device,
-                #     "video_compute_type": video_compute_type,
-                #     "video_variant": video_variant,
-                #     "video_decode_chunk_size": video_decode_chunk_size,
-                #     "video_motion_bucket_id": video_motion_bucket_id,
-                #     "video_noise_aug_strength": video_noise_aug_strength,
-                #     "video_fps": video_fps
-                # })      
-
-                response = requests.post(VIDEO_URL, json={
-                    "method": "generate_video",
-                    "model_id": "stabilityai/stable-video-diffusion-img2vid-xt",
-                    "input_image_path": "dragon.png",  # Path to your input image
-                    "device": "cuda",  # or "cpu"
-                    "torch_dtype": "torch.float16",  # or "torch.float32"
-                    "variant": "fp16",
-                    "decode_chunk_size": 8,  # Reduce for lower VRAM usage
-                    "motion_bucket_id": 180,  # Higher = more motion
-                    "noise_aug_strength": 0.1,
-                    "output_path": "dragon.mp4",  # Optional
-                    "fps": 10  # Optional, frames per second
-                })
-
-
-
-
-
-                print(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
-                logging.info(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
-                
-                res_json = response.json()
-   
-                print(f'[video_generate] >> #22222 got res_json ... {res_json}')
-                logging.info(f'[video_generate] >> #22222 got res_json ... {res_json}')   
-                print(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
-                logging.info(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
-                
-                if res_json["result_status"] == 200:
-                    return f'{res_json["result_data"]["output_path"]}',f'{res_json["result_data"]["output_path"]}'
-                else: 
-                    return f'{VIDEO_DEFAULT}',f'{VIDEO_DEFAULT}'
-            else:
-                print('[video_generate] ERROR IMAGE SERVER DOWN!?')
-                logging.info('[video_generate] ERROR IMAGE SERVER DOWN!?')
-                return f'{VIDEO_DEFAULT}',f'{VIDEO_DEFAULT}'
 
     except Exception as e:
-        return f'Error: {e}',f'Error: {e}'
+        return f'Error: {e}'
 
+
+
+
+    def video_generate(video_prompt,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength,video_fps):  
+        try:
+            print(f'[video_generate] starting ...')
+            logging.info(f'[video_generate] starting ...')
+            global BACKEND_URL
+            vllm_stop_response = requests.post(BACKEND_URL, json={
+                "method":"stop",
+                "model":"container_vllm_xoo"
+            }, timeout=60)
+
+
+            print(f'[video_generate] vllm_stop_response: {vllm_stop_response} ...')
+            logging.info(f'[video_generate] vllm_stop_response: {vllm_stop_response} ...')
+        
+            VIDEO_URL = f'http://container_video:{os.getenv("VIDEO_PORT")}/generate'
+
+            print(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
+            logging.info(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
+
+            print(f'[video_generate] getting status ... ')
+            logging.info(f'[video_generate] getting status ... ')
+            
+            response = requests.post(VIDEO_URL, json={
+                "method": "status"
+            }, timeout=600)
+
+            if response.status_code == 200:          
+                print(f'[video_generate] >> got response == 200 ... building json ... {response}')
+                logging.info(f'[video_generate] >> got response == 200 ... building json ... {response}')
+                res_json = response.json()    
+                print(f'[video_generate] >> got res_json ... {res_json}')
+                logging.info(f'[video_generate] >> got res_json ... {res_json}')
+
+                if res_json["result_data"] == "ok":
+                    print(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
+                    logging.info(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
+        
+                    # response = requests.post(VIDEO_URL, json={
+                    #     "method": "generate_video",
+                    #     "video_prompt": video_prompt,
+                    #     "video_image": video_image,
+                    #     "video_model": video_model,
+                    #     "video_device": video_device,
+                    #     "video_compute_type": video_compute_type,
+                    #     "video_variant": video_variant,
+                    #     "video_decode_chunk_size": video_decode_chunk_size,
+                    #     "video_motion_bucket_id": video_motion_bucket_id,
+                    #     "video_noise_aug_strength": video_noise_aug_strength,
+                    #     "video_fps": video_fps
+                    # })      
+
+                    response = requests.post(VIDEO_URL, json={
+                        "method": "generate_video",
+                        "model_id": "stabilityai/stable-video-diffusion-img2vid-xt",
+                        "input_image_path": "dragon.png",  # Path to your input image
+                        "device": "cuda",  # or "cpu"
+                        "torch_dtype": "torch.float16",  # or "torch.float32"
+                        "variant": "fp16",
+                        "decode_chunk_size": 8,  # Reduce for lower VRAM usage
+                        "motion_bucket_id": 180,  # Higher = more motion
+                        "noise_aug_strength": 0.1,
+                        "output_path": "dragon.mp4",  # Optional
+                        "fps": 10  # Optional, frames per second
+                    })
+
+
+
+
+
+                    print(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
+                    logging.info(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
+                    
+                    res_json = response.json()
+    
+                    print(f'[video_generate] >> #22222 got res_json ... {res_json}')
+                    logging.info(f'[video_generate] >> #22222 got res_json ... {res_json}')   
+                    print(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                    logging.info(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                    
+                    if res_json["result_status"] == 200:
+                        return f'{res_json["result_data"]["output_path"]}',f'{res_json["result_data"]["output_path"]}'
+                    else: 
+                        return f'{VIDEO_DEFAULT}',f'{VIDEO_DEFAULT}'
+                else:
+                    print('[video_generate] ERROR IMAGE SERVER DOWN!?')
+                    logging.info('[video_generate] ERROR IMAGE SERVER DOWN!?')
+                    return f'{VIDEO_DEFAULT}',f'{VIDEO_DEFAULT}'
+
+        except Exception as e:
+            return f'Error: {e}',f'Error: {e}'
 
 
 
@@ -2287,10 +2355,13 @@ def create_app():
                     video_input_toggle=gr.Radio(["prompt", "upload"], value="prompt", label="Select input", info="Generate a new image from a prompt or upload an existing one")
                 
                 with gr.Row(visible=True) as row_video_input:
-                    video_input_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Video prompt", show_label=True, visible=True, lines=2)
+                    video_input_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Text prompt", show_label=True, visible=True, lines=2)
 
-                    video_input_upload = gr.Image(label="Upload Image", type="filepath", visible=False)
+                    video_input_upload = gr.Image(label="Image prompt", type="filepath", visible=False)
 
+
+                with gr.Row() as row_video_input_path:
+                    video_input_path = gr.Textbox(visible=True)
 
                 with gr.Row() as row_video_generate:
                     video_generate_btn = gr.Button("Video generate")
@@ -2382,8 +2453,12 @@ def create_app():
         )
        
         video_generate_btn.click(
+            video_input_generate,
+            [video_input_toggle,video_input_prompt,video_input_upload],
+            video_image
+        ).then(
             video_generate,
-            [video_input_toggle,video_input_prompt,video_input_upload,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength,video_fps],
+            [video_prompt,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength,video_fps],
             [video_path,video_output]
         ).then(
             lambda: gr.update(visible=True), 
