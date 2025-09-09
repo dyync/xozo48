@@ -912,7 +912,7 @@ def toggle_image_device(device):
 
 def toggle_video(choice):
     
-    if choice == 'new':
+    if choice == 'prompt':
         return [gr.update(visible=True), gr.update(visible=False)]
     
     return [gr.update(visible=False), gr.update(visible=True)]
